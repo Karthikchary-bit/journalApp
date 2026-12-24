@@ -2,34 +2,38 @@ package com.chary.journalApp.controller;
 
 import com.chary.journalApp.entity.JournalEntry;
 import com.chary.journalApp.entity.User;
-import com.chary.journalApp.enums.Sentiment;
 import com.chary.journalApp.service.JournalEntryService;
 import com.chary.journalApp.service.SentimentAnalysisService;
 import com.chary.journalApp.service.UserService;
 import org.bson.types.ObjectId;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/journal")
 public class JournalEntryController {
-    @Autowired
-    private JournalEntryService journalEntryService;
 
-    @Autowired
-    private UserService userService;
+    private final JournalEntryService journalEntryService;
 
-    @Autowired
-    private SentimentAnalysisService sentimentAnalysisService;
+
+    private final UserService userService;
+
+
+    private final SentimentAnalysisService sentimentAnalysisService;
+
+    JournalEntryController(JournalEntryService journalEntryService, UserService userService, SentimentAnalysisService sentimentAnalysisService) {
+        this.journalEntryService = journalEntryService;
+        this.userService = userService;
+        this.sentimentAnalysisService = sentimentAnalysisService;
+    }
 
     /**
      * Retrieves all journal entries stored in the database.
@@ -59,6 +63,7 @@ public class JournalEntryController {
 
         return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }
+
     /**
      * Creates a new journal entry.
      * <p>
@@ -81,7 +86,7 @@ public class JournalEntryController {
             entry.setDate(LocalDateTime.now());
 
             sentimentAnalysisService.analyzeAndSetSentiment(entry);
-            journalEntryService.saveEntry(entry,userName);
+            journalEntryService.saveEntry(entry, userName);
             return new ResponseEntity<>(entry, HttpStatus.CREATED);
         } catch (Exception e) {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
@@ -107,15 +112,15 @@ public class JournalEntryController {
     @PutMapping("/id/{id}")
     public ResponseEntity<JournalEntry> updateJournal(@PathVariable ObjectId id,
                                                       @RequestBody JournalEntry newEntry
-                                                      ) {
+    ) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String userName = authentication.getName();
 
         User user = userService.findByUserName(userName);
-        List<JournalEntry> collect = user.getJournalEntries().stream().filter(x->x.getId().equals(id)).collect(Collectors.toList());
-        if(!collect.isEmpty()){
+        List<JournalEntry> collect = user.getJournalEntries().stream().filter(x -> x.getId().equals(id)).collect(Collectors.toList());
+        if (!collect.isEmpty()) {
             Optional<JournalEntry> journalEntry = journalEntryService.findById(id);
-            if(journalEntry.isPresent()){
+            if (journalEntry.isPresent()) {
                 JournalEntry old = journalEntry.get();
                 old.setTitle(newEntry.getTitle() != null && !newEntry.getTitle().equals("") ? newEntry.getTitle() : old.getTitle());
                 old.setContent(newEntry.getContent() != null && !newEntry.getContent().equals("") ? newEntry.getContent() : old.getContent());
@@ -145,8 +150,8 @@ public class JournalEntryController {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String userName = authentication.getName();
         User user = userService.findByUserName(userName);
-        List<JournalEntry> collect = user.getJournalEntries().stream().filter(x->x.getId().equals(myId)).collect(Collectors.toList());
-        if(!collect.isEmpty()){
+        List<JournalEntry> collect = user.getJournalEntries().stream().filter(x -> x.getId().equals(myId)).collect(Collectors.toList());
+        if (!collect.isEmpty()) {
             Optional<JournalEntry> journalEntry = journalEntryService.findById(myId);
             if (journalEntry.isPresent()) {
 
@@ -177,7 +182,7 @@ public class JournalEntryController {
         String userName = authentication.getName();
 
         if (journalEntryService.findById(id).isPresent()) {
-            journalEntryService.deleteById(id,userName);
+            journalEntryService.deleteById(id, userName);
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         }
         return new ResponseEntity<>(HttpStatus.NOT_FOUND);
